@@ -1,3 +1,13 @@
 <Solution>
   <Folder Name="/src/" />
+  <Folder Name="/src/Api/">
+    <Project Path="src/Api/WebApplication/WebApplication.csproj" Id="625446e8-1745-458c-9087-4432234f558e" />
+  </Folder>
+  <Folder Name="/src/Core/">
+    <Project Path="src/Core/Application/Application.csproj" Id="9d21e2de-ad13-4c9e-bf1a-a9d0aacbe8c2" />
+    <Project Path="src/Core/Domain/Domain.csproj" Id="699491b3-4ef8-4f57-94fc-7649a3f9b363" />
+  </Folder>
+  <Folder Name="/src/Infrastructure/">
+    <Project Path="src/Infrastructure/Persistence/Persistence.csproj" Id="789546e1-a6d2-4931-b6fc-02567d579c91" />
+  </Folder>
 </Solution>
