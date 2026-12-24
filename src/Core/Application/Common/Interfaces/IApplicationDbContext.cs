@@ -1,0 +1,15 @@
+using Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Common.Interfaces;
+
+public interface IApplicationDbContext
+{
+    DbSet<User> Users { get; }
+    DbSet<Team> Teams { get; }
+    DbSet<TeamMember> TeamMembers { get; }
+    DbSet<Project> Projects { get; }
+    DbSet<TaskItem> Tasks { get; }
+
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+}

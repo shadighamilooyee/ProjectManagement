@@ -58,4 +58,41 @@ public class TaskItem
             CreatedAtUtc = DateTime.UtcNow
         };
     }
+
+    public void UpdateDetails(string title, string? description)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(title);
+
+        Title = title.Trim();
+        Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    public void ChangeStatus(TaskStatus status)
+    {
+        if (!Enum.IsDefined(status))
+        {
+            throw new ArgumentOutOfRangeException(nameof(status), status, "Invalid task status.");
+        }
+
+        Status = status;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    public void AssignTo(Guid userId)
+    {
+        if (userId == Guid.Empty)
+        {
+            throw new ArgumentException("Assigned user id is required.", nameof(userId));
+        }
+
+        AssignedToUserId = userId;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    public void Unassign()
+    {
+        AssignedToUserId = null;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
 }
