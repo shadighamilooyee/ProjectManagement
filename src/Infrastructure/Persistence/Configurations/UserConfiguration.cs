@@ -20,6 +20,10 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .IsRequired()
             .HasMaxLength(256);
 
+        builder.Property(u => u.PasswordHash)
+            .IsRequired()
+            .HasMaxLength(512);
+
         builder.HasIndex(u => u.Email)
             .IsUnique();
 

@@ -1,12 +1,13 @@
-﻿using Domain.Dtos;
-using Application.Common.Interfaces;
+﻿using Application.Common.Interfaces;
 using Application.Common.Messaging;
+using Domain.Dtos;
 using Microsoft.EntityFrameworkCore;
 using TaskStatus = Domain.Enums.TaskStatus;
 
 namespace Application.Features.Tasks;
 
 public sealed record GetTasksQuery(
+    Guid CurrentUserId,
     Guid? ProjectId,
     Guid? AssignedToUserId,
     TaskStatus? Status) : IQuery<IReadOnlyList<TaskDto>>;
@@ -22,7 +23,9 @@ public sealed class GetTasksQueryHandler : IRequestHandler<GetTasksQuery, IReadO
 
     public async Task<IReadOnlyList<TaskDto>> Handle(GetTasksQuery request, CancellationToken cancellationToken)
     {
-        var query = _db.Tasks.AsNoTracking();
+        var query = _db.Tasks
+            .AsNoTracking()
+            .Where(t => t.Project.Team.Members.Any(m => m.UserId == request.CurrentUserId));
 
         if (request.ProjectId is { } projectId)
         {

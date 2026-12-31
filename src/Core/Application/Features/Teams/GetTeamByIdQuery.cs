@@ -1,13 +1,13 @@
-﻿using Domain.Dtos;
-using Application.Common.Exceptions;
+﻿using Application.Common.Exceptions;
 using Application.Common.Interfaces;
 using Application.Common.Messaging;
+using Domain.Dtos;
 using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Teams;
 
-public sealed record GetTeamByIdQuery(Guid Id) : IQuery<TeamDetailsDto>;
+public sealed record GetTeamByIdQuery(Guid Id, Guid CurrentUserId) : IQuery<TeamDetailsDto>;
 
 public sealed class GetTeamByIdQueryHandler : IRequestHandler<GetTeamByIdQuery, TeamDetailsDto>
 {
@@ -20,6 +20,14 @@ public sealed class GetTeamByIdQueryHandler : IRequestHandler<GetTeamByIdQuery, 
 
     public async Task<TeamDetailsDto> Handle(GetTeamByIdQuery request, CancellationToken cancellationToken)
     {
+        var isMember = await _db.TeamMembers.AnyAsync(
+            m => m.TeamId == request.Id && m.UserId == request.CurrentUserId,
+            cancellationToken);
+        if (!isMember)
+        {
+            throw new ForbiddenException("You are not a member of this team.");
+        }
+
         return await _db.Teams
             .AsNoTracking()
             .Where(t => t.Id == request.Id)

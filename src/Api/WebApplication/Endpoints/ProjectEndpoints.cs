@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using Api.Contracts;
+using Api.Extensions;
 using Application.Common.Messaging;
 using Application.Features.Projects;
 
@@ -8,24 +10,36 @@ public static class ProjectEndpoints
 {
     public static IEndpointRouteBuilder MapProjectEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/projects").WithTags("Projects");
+        var group = app.MapGroup("/api/projects").WithTags("Projects").RequireAuthorization();
 
-        group.MapGet("/", async (Guid? teamId, ISender sender, CancellationToken ct) =>
+        group.MapGet("/", async (
+            Guid? teamId,
+            ClaimsPrincipal user,
+            ISender sender,
+            CancellationToken ct) =>
         {
-            var projects = await sender.Send(new GetProjectsQuery(teamId), ct);
+            var projects = await sender.Send(new GetProjectsQuery(user.GetUserId(), teamId), ct);
             return Results.Ok(projects);
         });
 
-        group.MapGet("/{id:guid}", async (Guid id, ISender sender, CancellationToken ct) =>
+        group.MapGet("/{id:guid}", async (
+            Guid id,
+            ClaimsPrincipal user,
+            ISender sender,
+            CancellationToken ct) =>
         {
-            var project = await sender.Send(new GetProjectByIdQuery(id), ct);
+            var project = await sender.Send(new GetProjectByIdQuery(id, user.GetUserId()), ct);
             return Results.Ok(project);
         });
 
-        group.MapPost("/", async (CreateProjectRequest request, ISender sender, CancellationToken ct) =>
+        group.MapPost("/", async (
+            CreateProjectRequest request,
+            ClaimsPrincipal user,
+            ISender sender,
+            CancellationToken ct) =>
         {
             var project = await sender.Send(
-                new CreateProjectCommand(request.Name, request.Description, request.TeamId, request.CreatedByUserId), ct);
+                new CreateProjectCommand(request.Name, request.Description, request.TeamId, user.GetUserId()), ct);
             return Results.Created($"/api/projects/{project.Id}", project);
         });
 

@@ -5,6 +5,7 @@ public class User
     public Guid Id { get; private set; }
     public string FullName { get; private set; } = string.Empty;
     public string Email { get; private set; } = string.Empty;
+    public string PasswordHash { get; private set; } = string.Empty;
     public DateTime CreatedAtUtc { get; private set; }
 
     public ICollection<TeamMember> TeamMemberships { get; private set; } = new List<TeamMember>();
@@ -17,16 +18,18 @@ public class User
     {
     }
 
-    public static User Create(string fullName, string email)
+    public static User Create(string fullName, string email, string passwordHash)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fullName);
         ArgumentException.ThrowIfNullOrWhiteSpace(email);
+        ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
 
         return new User
         {
             Id = Guid.NewGuid(),
             FullName = fullName.Trim(),
             Email = email.Trim(),
+            PasswordHash = passwordHash,
             CreatedAtUtc = DateTime.UtcNow
         };
     }

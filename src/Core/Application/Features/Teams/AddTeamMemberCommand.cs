@@ -1,13 +1,13 @@
-﻿using Domain.Dtos;
-using Application.Common.Exceptions;
+﻿using Application.Common.Exceptions;
 using Application.Common.Interfaces;
 using Application.Common.Messaging;
+using Domain.Dtos;
 using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Teams;
 
-public sealed record AddTeamMemberCommand(Guid TeamId, Guid UserId) : ICommand<TeamMemberDto>;
+public sealed record AddTeamMemberCommand(Guid TeamId, Guid UserId, Guid RequestedByUserId) : ICommand<TeamMemberDto>;
 
 public sealed class AddTeamMemberCommandHandler : IRequestHandler<AddTeamMemberCommand, TeamMemberDto>
 {
@@ -20,10 +20,14 @@ public sealed class AddTeamMemberCommandHandler : IRequestHandler<AddTeamMemberC
 
     public async Task<TeamMemberDto> Handle(AddTeamMemberCommand request, CancellationToken cancellationToken)
     {
-        var teamExists = await _db.Teams.AnyAsync(t => t.Id == request.TeamId, cancellationToken);
-        if (!teamExists)
+        var team = await _db.Teams
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Id == request.TeamId, cancellationToken)
+            ?? throw NotFoundException.For(nameof(Team), request.TeamId);
+
+        if (team.CreatedByUserId != request.RequestedByUserId)
         {
-            throw NotFoundException.For(nameof(Team), request.TeamId);
+            throw new ForbiddenException("Only the team creator can add members.");
         }
 
         var user = await _db.Users

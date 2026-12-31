@@ -1,13 +1,13 @@
-﻿using Domain.Dtos;
-using Application.Common.Exceptions;
+﻿using Application.Common.Exceptions;
 using Application.Common.Interfaces;
 using Application.Common.Messaging;
+using Domain.Dtos;
 using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Projects;
 
-public sealed record GetProjectByIdQuery(Guid Id) : IQuery<ProjectDto>;
+public sealed record GetProjectByIdQuery(Guid Id, Guid CurrentUserId) : IQuery<ProjectDto>;
 
 public sealed class GetProjectByIdQueryHandler : IRequestHandler<GetProjectByIdQuery, ProjectDto>
 {
@@ -20,11 +20,25 @@ public sealed class GetProjectByIdQueryHandler : IRequestHandler<GetProjectByIdQ
 
     public async Task<ProjectDto> Handle(GetProjectByIdQuery request, CancellationToken cancellationToken)
     {
-        return await _db.Projects
+        var project = await _db.Projects
             .AsNoTracking()
             .Where(p => p.Id == request.Id)
-            .Select(p => new ProjectDto(p.Id, p.Name, p.Description, p.TeamId, p.CreatedByUserId, p.CreatedAtUtc))
+            .Select(p => new
+            {
+                p.TeamId,
+                Dto = new ProjectDto(p.Id, p.Name, p.Description, p.TeamId, p.CreatedByUserId, p.CreatedAtUtc)
+            })
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw NotFoundException.For(nameof(Project), request.Id);
+
+        var isMember = await _db.TeamMembers.AnyAsync(
+            m => m.TeamId == project.TeamId && m.UserId == request.CurrentUserId,
+            cancellationToken);
+        if (!isMember)
+        {
+            throw new ForbiddenException("You are not a member of this project's team.");
+        }
+
+        return project.Dto;
     }
 }
